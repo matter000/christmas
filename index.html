@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#071c17">
+  <meta name="description" content="松间星愿 NOËL：一棵会发光的圣诞树、一面心愿签墙、四份冬夜小礼物，还有一支写给你的圣诞祝福签。">
+  <meta property="og:title" content="松间星愿 NOËL｜把心愿挂上圣诞树">
+  <meta property="og:description" content="当雪落进松枝，灯串一盏盏亮起。写下一句心愿，把它挂上圣诞树。">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://matter000.github.io/christmas/">
+  <meta property="og:image" content="https://matter000.github.io/christmas/docs/preview-desktop.jpg">
+  <meta property="og:image:width" content="1440">
+  <meta property="og:image:height" content="900">
+  <meta property="og:locale" content="zh_CN">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="松间星愿 NOËL｜把心愿挂上圣诞树">
+  <meta name="twitter:description" content="当雪落进松枝，灯串一盏盏亮起。写下一句心愿，把它挂上圣诞树。">
+  <link rel="canonical" href="https://matter000.github.io/christmas/">
+  <title>松间星愿 NOËL｜把心愿挂上圣诞树</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23071c17'/%3E%3Cpath d='M32 7l6.5 18.5L57 32l-18.5 6.5L32 57l-6.5-18.5L7 32l18.5-6.5z' fill='%23e8bd79'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%23fff6dd'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script>document.documentElement.classList.add('js');</script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+  <canvas id="snow" class="snow-canvas" aria-hidden="true"></canvas>
+
+  <header class="site-header" id="top">
+    <div class="nav shell">
+      <a class="brand" href="#top" aria-label="松间星愿 NOËL，回到首页">
+        <svg class="brand__mark" viewBox="0 0 40 40" aria-hidden="true">
+          <circle cx="20" cy="20" r="18.5" fill="none" stroke="currentColor" stroke-opacity=".32"/>
+          <path d="M20 4.5l4 11.5 11.5 4L24 24l-4 11.5L16 24 4.5 20 16 16z" fill="currentColor"/>
+          <circle cx="20" cy="20" r="2.6" fill="#fff6dd"/>
+        </svg>
+        <span class="brand__name">NOËL<small>松间星愿</small></span>
+      </a>
+
+      <nav class="nav__links" id="primary-nav" aria-label="主导航">
+        <a href="#tree" data-nav="tree">圣诞树</a>
+        <a href="#wishes" data-nav="wishes">许个心愿</a>
+        <a href="#rituals" data-nav="rituals">今夜仪式</a>
+        <a href="#blessing" data-nav="blessing">收下祝福</a>
+        <p class="nav__menu-note" aria-hidden="true"><span>MERRY CHRISTMAS</span><i>✦</i><span>愿冬夜有光</span></p>
+      </nav>
+
+      <div class="nav__actions">
+        <button class="sound-toggle" id="sound-toggle" type="button" aria-pressed="false" aria-label="开启雪夜铃音" title="雪夜铃音">
+          <span class="sound-toggle__bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <span class="sound-toggle__label">雪夜铃音</span>
+        </button>
+        <a class="button button--small button--cream nav__cta" href="#wishes">写个心愿</a>
+        <button class="menu-toggle" id="menu-toggle" type="button" aria-controls="primary-nav" aria-expanded="false" aria-label="打开导航菜单">
+          <span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <button class="nav-backdrop" id="nav-backdrop" type="button" tabindex="-1" aria-label="关闭导航菜单"></button>
+
+  <main id="main">
+    <section class="hero" id="tree" aria-labelledby="hero-title">
+      <div class="hero__bg" aria-hidden="true">
+        <span class="hero__aurora hero__aurora--one"></span>
+        <span class="hero__aurora hero__aurora--two"></span>
+        <span class="hero__constellations"></span>
+      </div>
+
+      <div class="hero__inner shell">
+        <div class="hero__copy">
+          <p class="eyebrow hero__eyebrow reveal"><span class="eyebrow__line" aria-hidden="true"></span>A LITTLE LIGHT FOR THE LONGEST NIGHT</p>
+          <h1 class="hero__title reveal" id="hero-title" style="--reveal-delay: 80ms">
+            把心愿，<br>挂上<em class="hero__hl">圣诞树<svg viewBox="0 0 260 18" aria-hidden="true" preserveAspectRatio="none"><path d="M4 11C62 2 146 2 256 9C186 12 102 14 4 11Z"/></svg></em>。
+          </h1>
+          <p class="hero__lead reveal" style="--reveal-delay: 160ms">当雪落进松枝，灯串一盏盏亮起。写下一句藏在心里的话，把它挂上树梢，让这个冬天多一点柔软的光。</p>
+
+          <div class="hero__actions reveal" style="--reveal-delay: 240ms">
+            <a class="button button--gold" href="#wishes">
+              许下一个心愿
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 15L15 5M7 5h8v8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+            <button class="button button--ghost" id="light-btn" type="button">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5l2.1 6.4 6.4 2.1-6.4 2.1L10 18.5l-2.1-6.4L1.5 10l6.4-2.1z" fill="currentColor"/></svg>
+              点亮星光
+            </button>
+          </div>
+
+          <div class="hero__meta reveal" style="--reveal-delay: 320ms">
+            <div class="countdown" id="countdown" aria-label="距离圣诞节倒计时">
+              <span class="countdown__label" id="countdown-label">距离圣诞节</span>
+              <span class="countdown__unit"><strong id="cd-days">03</strong><small>天</small></span>
+              <span class="countdown__colon" aria-hidden="true">:</span>
+              <span class="countdown__unit"><strong id="cd-hours">00</strong><small>时</small></span>
+              <span class="countdown__colon" aria-hidden="true">:</span>
+              <span class="countdown__unit"><strong id="cd-minutes">00</strong><small>分</small></span>
+              <span class="countdown__colon" aria-hidden="true">:</span>
+              <span class="countdown__unit"><strong id="cd-seconds">00</strong><small>秒</small></span>
+            </div>
+            <span class="hero__meta-note">DEC 25 <i aria-hidden="true"></i> 冬夜亮灯</span>
+          </div>
+        </div>
+
+        <div class="hero__scene scene" id="scene" role="group" aria-label="雪夜里的圣诞树场景">
+          <div class="scene__orb" aria-hidden="true"></div>
+          <svg id="tree-svg" class="scene__tree" viewBox="0 0 640 740" role="img" aria-label="一棵缀满彩灯、心愿球与星星的圣诞树，树下放着三只礼物盒"></svg>
+          <button class="star-hit" id="star-hit" type="button" aria-label="点亮圣诞树顶的星星"></button>
+          <div class="scene__sparkles" id="scene-sparkles" aria-hidden="true"></div>
+
+          <button class="lamp-switch" id="lamp-switch" type="button" aria-pressed="true" aria-label="关闭圣诞树彩灯">
+            <span class="lamp-switch__dot" aria-hidden="true"></span>
+            <span id="lamp-label">彩灯已点亮</span>
+          </button>
+
+          <span class="scene__caption" aria-hidden="true"><i></i> NO. 25 · 雪夜里的圣诞树</span>
+        </div>
+      </div>
+
+      <div class="hero__scroll" aria-hidden="true">
+        <span>SCROLL TO MAKE A WISH</span>
+        <i></i>
+      </div>
+      <noscript><p class="noscript">请开启 JavaScript，让圣诞树亮起来。</p></noscript>
+    </section>
+
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee__track" id="marquee-track">
+        <div class="marquee__group">
+          <span>MERRY CHRISTMAS</span><i>✦</i><span>把心愿挂上枝头</span><i>✦</i><span>PEACE &amp; JOY</span><i>✦</i><span>愿冬夜有光</span><i>✦</i><span>HOT COCOA &amp; GOOD NIGHT</span><i>✦</i><span>圣诞快乐</span><i>✦</i>
+        </div>
+        <div class="marquee__group">
+          <span>MERRY CHRISTMAS</span><i>✦</i><span>把心愿挂上枝头</span><i>✦</i><span>PEACE &amp; JOY</span><i>✦</i><span>愿冬夜有光</span><i>✦</i><span>HOT COCOA &amp; GOOD NIGHT</span><i>✦</i><span>圣诞快乐</span><i>✦</i>
+        </div>
+      </div>
+    </div>
+
+    <section class="wishes section" id="wishes" aria-labelledby="wishes-title">
+      <div class="shell">
+        <header class="section-heading reveal">
+          <div class="section-heading__main">
+            <p class="eyebrow eyebrow--ink"><span class="eyebrow__no">01</span><span class="eyebrow__line" aria-hidden="true"></span>MAKE A WISH</p>
+            <h2 id="wishes-title">把心愿，<em>挂上枝头。</em></h2>
+          </div>
+          <p class="section-heading__aside">挑一个喜欢的颜色，写一句想对冬天说的话。它会变成一颗心愿球，留在这棵圣诞树上。</p>
+        </header>
+
+        <div class="wishes__layout">
+          <form class="wish-composer reveal" id="wish-form" novalidate>
+            <div class="wish-composer__pin" aria-hidden="true"></div>
+            <div class="wish-composer__head">
+              <div>
+                <p class="paper-kicker">WISH TAG · 松间星愿</p>
+                <h3>写一张心愿签</h3>
+              </div>
+              <svg class="wish-composer__sprig" viewBox="0 0 72 72" aria-hidden="true">
+                <path d="M36 64C37 43 42 26 56 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                <path d="M39 46C29 43 25 36 24 28c9 2 14 8 15 18ZM43 35c8-2 14-8 16-16-9 2-15 7-16 16ZM41 52c-8 0-14-4-19-11 8 0 15 4 19 11ZM47 24c6-2 10-6 12-12-7 1-11 6-12 12Z" fill="currentColor" fill-opacity=".2" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+              </svg>
+            </div>
+
+            <div class="field">
+              <div class="field__label-row">
+                <label for="wish-text">你的心愿</label>
+                <span class="field__counter"><span id="wish-count-current">0</span> / 60</span>
+              </div>
+              <textarea id="wish-text" name="wish" rows="3" maxlength="60" placeholder="比如：愿今年所有努力，都有温柔的回音。" aria-describedby="wish-error" required></textarea>
+            </div>
+
+            <div class="field">
+              <label for="wish-name">怎么称呼你 <span>选填</span></label>
+              <input id="wish-name" name="name" type="text" maxlength="12" autocomplete="nickname" placeholder="留给心愿墙一个名字">
+            </div>
+
+            <fieldset class="field swatch-field">
+              <legend>选一颗心愿球的颜色</legend>
+              <div class="swatches">
+                <label class="swatch">
+                  <input type="radio" name="color" value="pine" checked>
+                  <span class="swatch__orb swatch__orb--pine" aria-hidden="true"></span>
+                  <span class="swatch__name">松绿</span>
+                </label>
+                <label class="swatch">
+                  <input type="radio" name="color" value="berry">
+                  <span class="swatch__orb swatch__orb--berry" aria-hidden="true"></span>
+                  <span class="swatch__name">莓红</span>
+                </label>
+                <label class="swatch">
+                  <input type="radio" name="color" value="gold">
+                  <span class="swatch__orb swatch__orb--gold" aria-hidden="true"></span>
+                  <span class="swatch__name">鎏金</span>
+                </label>
+                <label class="swatch">
+                  <input type="radio" name="color" value="blue">
+                  <span class="swatch__orb swatch__orb--blue" aria-hidden="true"></span>
+                  <span class="swatch__name">雾蓝</span>
+                </label>
+              </div>
+            </fieldset>
+
+            <button class="button button--pine wish-composer__submit" type="submit">
+              挂上圣诞树
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.3 6.7L21 12l-6.7 2.3L12 21l-2.3-6.7L3 12l6.7-2.3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+            </button>
+
+            <p class="wish-composer__note">心愿只保存在这台设备的浏览器里，不会上传到任何地方。</p>
+            <p class="form-feedback" id="wish-error" role="alert" aria-live="assertive"></p>
+            <div class="form-success" id="wish-success" role="status" aria-live="polite" hidden>
+              <span class="form-success__star" aria-hidden="true">✦</span>
+              <span>心愿已经挂上圣诞树啦。</span>
+              <a href="#tree">回树边看看 <span aria-hidden="true">↑</span></a>
+            </div>
+          </form>
+
+          <div class="wish-wall reveal" style="--reveal-delay: 120ms">
+            <div class="wish-wall__head">
+              <div>
+                <p class="paper-kicker">WISHES ON THE TREE</p>
+                <h3>已经挂在树上的心愿</h3>
+              </div>
+              <p class="wish-wall__count"><span id="wish-count">4</span> 颗愿望<br>正在发光</p>
+            </div>
+            <div class="wish-wall__list" id="wish-list"></div>
+            <p class="wish-wall__foot"><span aria-hidden="true">♡</span> 轻轻点一下爱心，把祝福送给 TA。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="rituals section" id="rituals" aria-labelledby="rituals-title">
+      <div class="rituals__glow" aria-hidden="true"></div>
+      <div class="shell">
+        <header class="section-heading section-heading--dark reveal">
+          <div class="section-heading__main">
+            <p class="eyebrow"><span class="eyebrow__no">02</span><span class="eyebrow__line" aria-hidden="true"></span>LITTLE RITUALS</p>
+            <h2 id="rituals-title">今夜，拆开<em>四份小礼物。</em></h2>
+          </div>
+          <div class="section-heading__aside">
+            <p>节日不必过得满满当当。选一份小礼物拆开，把一件温柔的小事，留给今晚的自己。</p>
+            <div class="ritual-progress" aria-live="polite">
+              <span>已拆开 <strong id="gift-progress">0</strong> / 4</span>
+              <button class="text-btn" id="gift-reset" type="button" hidden>重新包好</button>
+            </div>
+            <p class="ritual-swipe-hint">左右滑动，挑一份礼物 <span aria-hidden="true">↔</span></p>
+          </div>
+        </header>
+
+        <div class="gift-grid" id="gift-grid"></div>
+      </div>
+    </section>
+
+    <section class="blessing section" id="blessing" aria-labelledby="blessing-title">
+      <div class="blessing__sky" aria-hidden="true">
+        <span class="blessing__halo"></span>
+        <svg class="blessing__big-star" viewBox="0 0 600 600">
+          <path d="M300 24l37 239 239 37-239 37-37 239-37-239L24 300l239-37z" fill="currentColor"/>
+          <path d="M300 144l19 137 137 19-137 19-19 137-19-137-137-19 137-19z" fill="none" stroke="currentColor" stroke-width="1.2"/>
+        </svg>
+        <span class="blessing__star blessing__star--a"></span>
+        <span class="blessing__star blessing__star--b"></span>
+        <span class="blessing__star blessing__star--c"></span>
+        <span class="blessing__star blessing__star--d"></span>
+      </div>
+
+      <div class="shell blessing__inner">
+        <header class="section-heading section-heading--dark section-heading--center reveal">
+          <div class="section-heading__main">
+            <p class="eyebrow eyebrow--center"><span class="eyebrow__no">03</span><span class="eyebrow__line" aria-hidden="true"></span>A BLESSING FOR YOU</p>
+            <h2 id="blessing-title">今晚的星光，<em>分你一半。</em></h2>
+          </div>
+          <p class="section-heading__aside">抽一支属于你的圣诞祝福签。如果恰好说中了心事，就把它发给此刻最先想起的人。</p>
+        </header>
+
+        <div class="fortune reveal" id="fortune">
+          <div class="fortune__ribbon" aria-hidden="true"><span>今日祝福签</span></div>
+          <div class="fortune__inner">
+            <div class="fortune__top">
+              <span>A CHRISTMAS BLESSING</span>
+              <span>NO. <b id="fortune-no">01</b> / 06</span>
+            </div>
+            <span class="fortune__quote" aria-hidden="true">“</span>
+            <blockquote class="fortune__text" id="fortune-text" aria-live="polite">愿你今冬，有暖可依，有光可循，有人可想，也被人好好惦记。</blockquote>
+            <div class="fortune__footer">
+              <div class="fortune__sign">
+                <span class="fortune__sign-line" aria-hidden="true"></span>
+                <p>松间星愿 <small>写给此刻的你</small></p>
+              </div>
+              <div class="fortune__seal" aria-hidden="true">
+                <svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="none" stroke="currentColor" stroke-width="1"/><circle cx="24" cy="24" r="18" fill="none" stroke="currentColor" stroke-width=".6" stroke-dasharray="1.5 3"/><path d="M24 9l3.8 11.2L39 24l-11.2 3.8L24 39l-3.8-11.2L9 24l11.2-3.8z" fill="currentColor"/></svg>
+                <span>NOËL</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="fortune-actions reveal" style="--reveal-delay: 120ms">
+          <button class="button button--gold" id="draw-blessing" type="button">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 8.2A7 7 0 1 0 14 15.3M16.5 3.5v4.7h-4.7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>换一支祝福签</span>
+          </button>
+          <button class="button button--ghost" id="copy-blessing" type="button">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="9" height="10" rx="1.7" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M13 7V4.7A1.7 1.7 0 0 0 11.3 3H5.7A1.7 1.7 0 0 0 4 4.7v8.6A1.7 1.7 0 0 0 5.7 15H7" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+            <span id="copy-blessing-label" role="status" aria-live="polite">复制这句祝福</span>
+          </button>
+        </div>
+        <p class="blessing__footnote reveal">愿你所念，皆有回响。<span aria-hidden="true">✦</span></p>
+      </div>
+    </section>
+  </main>
+
+  <nav class="mobile-dock" id="mobile-dock" aria-label="手机快捷导航">
+    <a href="#tree" data-nav="tree" aria-label="回到圣诞树">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.4L5.8 8h2.3L4.3 12.8h3.3L5.2 17h9.6l-2.4-4.2h3.3L11.9 8h2.3z" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/></svg>
+      <span>树顶</span>
+    </a>
+    <a href="#wishes" data-nav="wishes">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5L12.2 7.5L17.5 8L13.5 11.5L14.7 16.7L10 14L5.3 16.7L6.5 11.5L2.5 8L7.8 7.5Z" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/></svg>
+      <span>许愿</span>
+    </a>
+    <a href="#rituals" data-nav="rituals">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3.2" y="7.8" width="13.6" height="8.8" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.35"/><path d="M3.2 10.8h13.6M10 7.8v8.8M10 7.8C7.8 7.8 6.4 6.4 6.4 5.1c0-1.4 2-1.6 3.6 2.7Zm0 0c2.2 0 3.6-1.4 3.6-2.7 0-1.4-2-1.6-3.6 2.7Z" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/></svg>
+      <span>礼物</span>
+    </a>
+    <a href="#blessing" data-nav="blessing">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.8" y="5" width="14.4" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.35"/><path d="M3.7 6.4L10 11.2l6.3-4.8" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>祝福</span>
+    </a>
+  </nav>
+
+  <footer class="site-footer" id="footer">
+    <div class="shell">
+      <div class="site-footer__top">
+        <div class="site-footer__brand">
+          <a class="brand brand--footer" href="#top" aria-label="松间星愿 NOËL，回到首页">
+            <svg class="brand__mark" viewBox="0 0 40 40" aria-hidden="true">
+              <circle cx="20" cy="20" r="18.5" fill="none" stroke="currentColor" stroke-opacity=".32"/>
+              <path d="M20 4.5l4 11.5 11.5 4L24 24l-4 11.5L16 24 4.5 20 16 16z" fill="currentColor"/>
+              <circle cx="20" cy="20" r="2.6" fill="#fff6dd"/>
+            </svg>
+            <span class="brand__name">NOËL<small>松间星愿</small></span>
+          </a>
+          <p class="site-footer__tagline">愿你的冬天，<em>总有光。</em></p>
+          <p class="site-footer__supply">今夜供应：热可可、松枝香气，<br>和不会融化的星光。</p>
+        </div>
+
+        <nav class="site-footer__nav" aria-label="页脚导航">
+          <p class="paper-kicker">EXPLORE THE NIGHT</p>
+          <a href="#tree">回到树边 <span aria-hidden="true">↗</span></a>
+          <a href="#wishes">许个心愿 <span aria-hidden="true">↗</span></a>
+          <a href="#rituals">拆份礼物 <span aria-hidden="true">↗</span></a>
+          <a href="#blessing">收下祝福 <span aria-hidden="true">↗</span></a>
+        </nav>
+
+        <div class="site-footer__note">
+          <span class="site-footer__star" aria-hidden="true">✦</span>
+          <p>“愿所有正在赶路的心事，<br>都能在某个雪夜，平安抵达。”</p>
+          <a class="text-btn text-btn--light" href="#top">回到顶部 <span aria-hidden="true">↑</span></a>
+        </div>
+      </div>
+
+      <div class="site-footer__bottom">
+        <p>© <span id="year">2026</span> 松间星愿 NOËL · 用松枝、雪和一点点魔法做成</p>
+        <p class="site-footer__merry">MERRY &amp; BRIGHT <span aria-hidden="true">✦</span></p>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
