@@ -84,14 +84,16 @@ THE FONT SOFTWARE.
 -------------------------------------------------------------------------------
 Font attribution
 
-The bundled WOFF files are glyph subsets of the Noto font families:
+The bundled WOFF2 files are glyph subsets of the Noto font families, expanded
+to cover the 3,755 most common simplified Chinese characters plus the site's
+own symbols and Latin text:
 
-- noel-serif-sc.woff — subset of Noto Serif SC
+- noel-serif-sc.woff2 — subset of Noto Serif SC
   © 2017-2023 Adobe (http://www.adobe.com/).
-- noel-sans-sc.woff — subset of Noto Sans SC
+- noel-sans-sc.woff2 — subset of Noto Sans SC
   © 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
 
 Noto is a trademark of Google LLC. The original font families are available
 at https://fonts.google.com/noto and are licensed under the SIL Open Font
-License 1.1 reproduced above. The WOFF files here are modified (subset and
+License 1.1 reproduced above. The WOFF2 files here are modified (subset and
 format-converted) versions used under the same license.

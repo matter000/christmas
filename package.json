@@ -1,8 +1,8 @@
 {
   "name": "songjian-xinyuan-noel",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
-  "description": "松间星愿 NOËL — 一棵会发光的圣诞树、心愿墙、冬日小礼物与祝福签。",
+  "description": "松间星愿 NOËL — 一棵会发光的圣诞树、可整理的心愿墙、心愿明信片、冬日小礼物与祝福签。",
   "type": "module",
   "scripts": {
     "start": "node server.mjs",

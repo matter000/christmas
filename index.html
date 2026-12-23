@@ -209,7 +209,10 @@
             <div class="form-success" id="wish-success" role="status" aria-live="polite" hidden>
               <span class="form-success__star" aria-hidden="true">✦</span>
               <span>心愿已经挂上圣诞树啦。</span>
-              <a href="#tree">回树边看看 <span aria-hidden="true">↑</span></a>
+              <span class="form-success__links">
+                <button class="form-success__btn" id="success-postcard" type="button">做成明信片</button>
+                <a href="#tree">回树边看看 <span aria-hidden="true">↑</span></a>
+              </span>
             </div>
           </form>
 
@@ -221,8 +224,21 @@
               </div>
               <p class="wish-wall__count"><span id="wish-count">4</span> 颗愿望<br>正在发光</p>
             </div>
+            <div class="wish-wall__toolbar">
+              <div class="wish-sort" role="group" aria-label="心愿排序方式">
+                <button class="wish-sort__btn is-active" type="button" data-wish-sort="new" aria-pressed="true">最新</button>
+                <button class="wish-sort__btn" type="button" data-wish-sort="loved" aria-pressed="false">最暖</button>
+              </div>
+              <button class="wish-mine-toggle" id="wish-mine-toggle" type="button" aria-pressed="false" disabled>
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14.6S1.8 10.8 1.8 6.2c0-2 1.5-3.4 3.3-3.4 1.1 0 2 .5 2.9 1.5.9-1 1.8-1.5 2.9-1.5 1.8 0 3.3 1.4 3.3 3.4 0 4.6-6.2 8.4-6.2 8.4z" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/></svg>
+                <span>我的心愿</span>
+                <span class="wish-mine-toggle__count" id="wish-mine-count">0</span>
+              </button>
+            </div>
             <div class="wish-wall__list" id="wish-list"></div>
-            <p class="wish-wall__foot"><span aria-hidden="true">♡</span> 轻轻点一下爱心，把祝福送给 TA。</p>
+            <p class="wish-wall__limit" id="wish-limit" hidden>树梢已经挂满 12 颗心愿球，更多心愿会留在这面心愿墙上继续发光。</p>
+            <p class="wish-wall__foot"><span aria-hidden="true">♡</span> 轻轻点一下爱心，把祝福送给 TA；点一下小画框，把心愿做成明信片。</p>
+            <p class="sr-only" id="wish-live" role="status" aria-live="polite"></p>
           </div>
         </div>
       </div>
@@ -303,6 +319,10 @@
             <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="9" height="10" rx="1.7" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M13 7V4.7A1.7 1.7 0 0 0 11.3 3H5.7A1.7 1.7 0 0 0 4 4.7v8.6A1.7 1.7 0 0 0 5.7 15H7" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
             <span id="copy-blessing-label" role="status" aria-live="polite">复制这句祝福</span>
           </button>
+          <button class="button button--ghost" id="blessing-postcard" type="button">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.6" y="4.6" width="14.8" height="10.8" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3.5 13.2l3.9-3.3 2.9 2.4 2.2-1.8 3.9 3.1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="13.1" cy="7.7" r="1" fill="currentColor"/></svg>
+            <span>做成明信片</span>
+          </button>
         </div>
         <p class="blessing__footnote reveal">愿你所念，皆有回响。<span aria-hidden="true">✦</span></p>
       </div>
@@ -355,7 +375,10 @@
         <div class="site-footer__note">
           <span class="site-footer__star" aria-hidden="true">✦</span>
           <p>“愿所有正在赶路的心事，<br>都能在某个雪夜，平安抵达。”</p>
-          <a class="text-btn text-btn--light" href="#top">回到顶部 <span aria-hidden="true">↑</span></a>
+          <div class="site-footer__links">
+            <a class="text-btn text-btn--light" href="#top">回到顶部 <span aria-hidden="true">↑</span></a>
+            <button class="text-btn text-btn--light" id="share-site" type="button"><span id="share-site-label" role="status" aria-live="polite">把冬夜分享给朋友</span> <span aria-hidden="true">↗</span></button>
+          </div>
         </div>
       </div>
 
@@ -365,5 +388,46 @@
       </div>
     </div>
   </footer>
+
+  <dialog class="postcard-dialog" id="postcard-dialog" aria-labelledby="postcard-dialog-title" aria-describedby="postcard-dialog-desc">
+    <div class="postcard-dialog__panel">
+      <header class="postcard-dialog__head">
+        <div>
+          <p class="paper-kicker">POSTCARD STUDIO · 心愿明信片</p>
+          <h2 id="postcard-dialog-title">把这句话，寄给想念的人。</h2>
+        </div>
+        <button class="postcard-dialog__close" id="postcard-close" type="button" aria-label="关闭明信片预览" autofocus>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </button>
+      </header>
+      <div class="postcard-dialog__body">
+        <div class="postcard-preview" id="postcard-preview">
+          <canvas id="postcard-canvas" width="1080" height="1440" role="img" aria-label="心愿明信片预览"></canvas>
+        </div>
+        <div class="postcard-dialog__side">
+          <div class="postcard-dialog__intro">
+            <p class="postcard-dialog__lead">把今晚的星光，装进一张明信片。</p>
+            <p class="postcard-dialog__desc" id="postcard-dialog-desc">你选的心愿球颜色，会和圣诞树一起留在卡片上。把它保存成图片，或分享给此刻最先想起的人。</p>
+          </div>
+          <div class="postcard-dialog__source">
+            <p class="postcard-dialog__quote" id="postcard-source-text"></p>
+            <p class="postcard-dialog__by" id="postcard-source-by"></p>
+          </div>
+          <div class="postcard-dialog__actions">
+            <button class="button button--pine" id="postcard-download" type="button" disabled>
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.8v9.4M6.2 8.7l3.8 3.8 3.8-3.8M3.4 15.6h13.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>保存明信片</span>
+            </button>
+            <button class="button postcard-dialog__share" id="postcard-share" type="button" disabled>
+              <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="15" cy="4.5" r="2.1" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="4.8" cy="10" r="2.1" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="15" cy="15.5" r="2.1" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M6.7 9l6.3-3.3M6.7 11l6.3 3.3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+              <span>分享给朋友</span>
+            </button>
+          </div>
+          <p class="postcard-dialog__hint">1080 × 1440 PNG · 若未自动下载，可长按或右键预览图保存。</p>
+          <p class="postcard-dialog__feedback" id="postcard-feedback" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+    </div>
+  </dialog>
 </body>
 </html>

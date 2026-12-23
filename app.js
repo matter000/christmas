@@ -53,6 +53,47 @@
   };
 
   const randomInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+  const SITE_URL = 'https://matter000.github.io/christmas/';
+  const todayStamp = () => {
+    const now = new Date();
+    return `${pad2(now.getMonth() + 1)}.${pad2(now.getDate())}`;
+  };
+
+  /* Copy text with a graceful fallback for insecure contexts / older browsers. */
+  async function copyText(text) {
+    let copied = false;
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        copied = true;
+      }
+    } catch (error) {
+      copied = false;
+    }
+    if (!copied) {
+      try {
+        const previousFocus = document.activeElement;
+        const helper = document.createElement('textarea');
+        helper.value = text;
+        helper.setAttribute('readonly', '');
+        helper.style.position = 'fixed';
+        helper.style.top = '-1000px';
+        helper.style.opacity = '0';
+        // A modal <dialog> makes the rest of the page inert, so keep the helper inside it.
+        const host = document.querySelector('dialog[open]') || document.body;
+        host.appendChild(helper);
+        helper.select();
+        copied = document.execCommand('copy');
+        helper.remove();
+        if (copied && previousFocus && previousFocus.isConnected && typeof previousFocus.focus === 'function') {
+          previousFocus.focus({ preventScroll: true });
+        }
+      } catch (error) {
+        copied = false;
+      }
+    }
+    return copied;
+  }
 
   /* ==========================================================================
      Sound — a tiny music-box lullaby composed in C major, no audio files needed
@@ -911,8 +952,12 @@
   ];
   const WISH_COLORS = ['pine', 'berry', 'gold', 'blue'];
   const HEART_ICON = '<svg class="heart-btn__icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16.6S3 12.4 3 7.6C3 5.2 4.8 3.5 7 3.5c1.3 0 2.4.6 3 1.7.6-1.1 1.7-1.7 3-1.7 2.2 0 4 1.7 4 4.1 0 4.8-7 9-7 9z"/></svg>';
+  const POSTCARD_ICON = '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.6" y="4.6" width="14.8" height="10.8" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3.5 13.2l3.9-3.3 2.9 2.4 2.2-1.8 3.9 3.1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="13.1" cy="7.7" r="1" fill="currentColor"/></svg>';
 
   let wishes = [];
+  let wishSort = 'new';
+  let wishFilter = 'all';
+  let postcardStudio = null;
 
   function normalizeWish(raw, index) {
     if (!raw || typeof raw !== 'object') return null;
@@ -962,20 +1007,54 @@
       <p class="wish-tag__text">${escapeHtml(wish.text)}</p>
       <div class="wish-tag__footer">
         <span class="wish-tag__author">${escapeHtml(wish.author)}</span>
-        <button class="heart-btn" type="button" data-action="like" data-wish-id="${escapeHtml(wish.id)}" aria-pressed="${wish.liked}" aria-label="给${escapeHtml(wish.author)}的这条心愿送一颗心，当前 ${wish.likes} 颗">
-          ${HEART_ICON}
-          <span class="heart-btn__count">${wish.likes}</span>
-        </button>
+        <div class="wish-tag__actions">
+          ${wish.own ? `<button class="remove-btn" type="button" data-action="remove" data-wish-id="${escapeHtml(wish.id)}" aria-label="取下${escapeHtml(wish.author)}的这条心愿">取下</button>` : ''}
+          <button class="postcard-btn" type="button" data-action="postcard" data-wish-id="${escapeHtml(wish.id)}" aria-label="把${escapeHtml(wish.author)}的这条心愿做成明信片" title="做成明信片">${POSTCARD_ICON}</button>
+          <button class="heart-btn" type="button" data-action="like" data-wish-id="${escapeHtml(wish.id)}" aria-pressed="${wish.liked}" aria-label="给${escapeHtml(wish.author)}的这条心愿送一颗心，当前 ${wish.likes} 颗">
+            ${HEART_ICON}
+            <span class="heart-btn__count">${wish.likes}</span>
+          </button>
+        </div>
       </div>
     </article>`;
+  }
+
+  function syncWishToolbar() {
+    $$('.wish-sort__btn').forEach((button) => {
+      const active = button.dataset.wishSort === wishSort;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+    const mineToggle = $('#wish-mine-toggle');
+    if (!mineToggle) return;
+    const ownTotal = wishes.filter((wish) => wish.own).length;
+    if (ownTotal === 0 && wishFilter === 'mine') wishFilter = 'all';
+    mineToggle.disabled = ownTotal === 0;
+    mineToggle.setAttribute('aria-pressed', String(wishFilter === 'mine'));
+    const count = $('#wish-mine-count');
+    if (count) count.textContent = String(ownTotal);
   }
 
   function renderWishes(newWishId = null) {
     const list = $('#wish-list');
     if (!list) return;
-    list.innerHTML = wishes.map((wish, index) => wishCardHtml(wish, index, wish.id === newWishId)).join('');
+    syncWishToolbar();
+    const filtered = wishFilter === 'mine' ? wishes.filter((wish) => wish.own) : wishes;
+    const items = wishSort === 'loved'
+      ? filtered
+          .map((wish, index) => ({ wish, index }))
+          .sort((a, b) => (b.wish.likes - a.wish.likes) || (a.index - b.index))
+          .map((entry) => entry.wish)
+      : filtered;
+    if (!items.length) {
+      list.innerHTML = '<p class="wish-empty">还没有属于自己的心愿。写下一句，让它挂上树梢吧。</p>';
+    } else {
+      list.innerHTML = items.map((wish, index) => wishCardHtml(wish, index, wish.id === newWishId)).join('');
+    }
     const count = $('#wish-count');
     if (count) count.textContent = String(wishes.length);
+    const limitNote = $('#wish-limit');
+    if (limitNote) limitNote.hidden = wishes.filter((wish) => wish.own).length <= WISH_SLOTS.length;
   }
 
   function syncWishOrnaments(newWishId = null) {
@@ -1004,6 +1083,8 @@
   }
 
   function initWishes() {
+    wishSort = 'new';
+    wishFilter = 'all';
     wishes = loadWishes();
     renderWishes();
     syncWishOrnaments();
@@ -1016,6 +1097,35 @@
     const successBox = $('#wish-success');
     const list = $('#wish-list');
     if (!form || !textarea) return;
+    const mineToggle = $('#wish-mine-toggle');
+    const liveRegion = $('#wish-live');
+    let latestWishId = null;
+    let pendingRemoval = { id: null, timer: null };
+
+    const announce = (message) => {
+      if (!liveRegion) return;
+      liveRegion.textContent = '';
+      window.setTimeout(() => {
+        liveRegion.textContent = message;
+      }, 30);
+    };
+
+    const disarmRemoval = (button) => {
+      if (!button) return;
+      const wish = wishes.find((item) => item.id === button.dataset.wishId);
+      button.classList.remove('is-confirming');
+      button.textContent = '取下';
+      button.setAttribute('aria-label', `取下${wish ? wish.author : '我'}的这条心愿`);
+    };
+
+    const resetPendingRemoval = () => {
+      if (pendingRemoval.timer) window.clearTimeout(pendingRemoval.timer);
+      if (pendingRemoval.id && list) {
+        const button = $$('.remove-btn', list).find((item) => item.dataset.wishId === pendingRemoval.id);
+        disarmRemoval(button);
+      }
+      pendingRemoval = { id: null, timer: null };
+    };
 
     const updateCounter = () => {
       if (counter) counter.textContent = String(textarea.value.length);
@@ -1063,6 +1173,10 @@
         liked: false,
         own: true,
       };
+      wishSort = 'new';
+      wishFilter = 'all';
+      resetPendingRemoval();
+      latestWishId = wish.id;
       wishes.unshift(wish);
       renderWishes(wish.id);
       syncWishOrnaments(wish.id);
@@ -1089,26 +1203,110 @@
     });
 
     list?.addEventListener('click', (event) => {
-      const button = event.target.closest('.heart-btn');
-      if (!button) return;
-      const wish = wishes.find((item) => item.id === button.dataset.wishId);
-      if (!wish) return;
-      wish.liked = !wish.liked;
-      wish.likes = Math.max(0, wish.likes + (wish.liked ? 1 : -1));
+      if (!(event.target instanceof Element)) return;
+      const heart = event.target.closest('.heart-btn');
+      if (heart) {
+        const wish = wishes.find((item) => item.id === heart.dataset.wishId);
+        if (!wish) return;
+        wish.liked = !wish.liked;
+        wish.likes = Math.max(0, wish.likes + (wish.liked ? 1 : -1));
+        saveWishes();
+        heart.setAttribute('aria-pressed', String(wish.liked));
+        heart.setAttribute(
+          'aria-label',
+          `给${wish.author}的这条心愿送一颗心，当前 ${wish.likes} 颗`
+        );
+        const count = $('.heart-btn__count', heart);
+        if (count) count.textContent = String(wish.likes);
+        heart.classList.remove('is-beating');
+        // Restart the little heartbeat animation.
+        void heart.offsetWidth;
+        heart.classList.add('is-beating');
+        window.setTimeout(() => heart.classList.remove('is-beating'), 500);
+        if (wish.liked) SoundEngine.chime('wish');
+        return;
+      }
+
+      const postcardButton = event.target.closest('.postcard-btn');
+      if (postcardButton) {
+        const wish = wishes.find((item) => item.id === postcardButton.dataset.wishId);
+        if (wish) {
+          postcardStudio?.open(
+            { text: wish.text, author: wish.author, date: wish.date, color: wish.color, kind: 'wish' },
+            postcardButton
+          );
+        }
+        return;
+      }
+
+      const removeButton = event.target.closest('.remove-btn');
+      if (!removeButton) return;
+      const wishId = removeButton.dataset.wishId;
+      const wish = wishes.find((item) => item.id === wishId);
+      if (!wish || !wish.own) return;
+
+      // First tap arms the removal; a second tap within a few seconds confirms it.
+      if (pendingRemoval.id !== wishId) {
+        resetPendingRemoval();
+        pendingRemoval.id = wishId;
+        removeButton.classList.add('is-confirming');
+        removeButton.textContent = '确认';
+        removeButton.setAttribute('aria-label', `再点一次，确认取下${wish.author}的这条心愿`);
+        pendingRemoval.timer = window.setTimeout(() => {
+          if (pendingRemoval.id === wishId) resetPendingRemoval();
+        }, 3200);
+        removeButton.focus({ preventScroll: true });
+        return;
+      }
+
+      resetPendingRemoval();
+      wishes = wishes.filter((item) => item.id !== wishId);
+      if (latestWishId === wishId) {
+        latestWishId = null;
+        if (successBox) successBox.hidden = true;
+      }
       saveWishes();
-      button.setAttribute('aria-pressed', String(wish.liked));
-      button.setAttribute(
-        'aria-label',
-        `给${wish.author}的这条心愿送一颗心，当前 ${wish.likes} 颗`
+      renderWishes();
+      syncWishOrnaments();
+      announce(`已经取下${wish.author}的这张心愿签。`);
+      SoundEngine.chime('lampOff');
+      const nextFocus = mineToggle && !mineToggle.disabled
+        ? mineToggle
+        : $('.wish-sort__btn.is-active');
+      nextFocus?.focus({ preventScroll: true });
+    });
+
+    $$('.wish-sort__btn').forEach((button) => {
+      button.addEventListener('click', () => {
+        const next = button.dataset.wishSort === 'loved' ? 'loved' : 'new';
+        if (next === wishSort) return;
+        wishSort = next;
+        resetPendingRemoval();
+        renderWishes();
+        announce(
+          wishSort === 'loved'
+            ? '已切换为最暖在前，被点亮爱心最多的心愿排在最前面。'
+            : '已切换为最新在前。'
+        );
+      });
+    });
+
+    mineToggle?.addEventListener('click', () => {
+      if (mineToggle.disabled) return;
+      wishFilter = wishFilter === 'mine' ? 'all' : 'mine';
+      resetPendingRemoval();
+      renderWishes();
+      announce(wishFilter === 'mine' ? '现在只展示我写下的心愿。' : '现在展示全部心愿。');
+    });
+
+    const successPostcard = $('#success-postcard');
+    successPostcard?.addEventListener('click', () => {
+      const wish = wishes.find((item) => item.id === latestWishId);
+      if (!wish) return;
+      postcardStudio?.open(
+        { text: wish.text, author: wish.author, date: wish.date, color: wish.color, kind: 'wish' },
+        successPostcard
       );
-      const count = $('.heart-btn__count', button);
-      if (count) count.textContent = String(wish.likes);
-      button.classList.remove('is-beating');
-      // Restart the little heartbeat animation.
-      void button.offsetWidth;
-      button.classList.add('is-beating');
-      window.setTimeout(() => button.classList.remove('is-beating'), 500);
-      if (wish.liked) SoundEngine.chime('wish');
     });
 
     // One listener only: scroll back to the tree, then let the new wish sparkle.
@@ -1278,6 +1476,7 @@
     const drawButton = $('#draw-blessing');
     const copyButton = $('#copy-blessing');
     const copyLabel = $('#copy-blessing-label');
+    const postcardButton = $('#blessing-postcard');
     if (!text || !drawButton) return;
 
     const today = new Date();
@@ -1327,36 +1526,636 @@
 
     copyButton?.addEventListener('click', async () => {
       const message = `${BLESSINGS[currentIndex]}\n—— 来自「松间星愿 NOËL」`;
-      let copied = false;
-      try {
-        if (navigator.clipboard && window.isSecureContext) {
-          await navigator.clipboard.writeText(message);
-          copied = true;
-        }
-      } catch (error) {
-        copied = false;
-      }
-      if (!copied) {
-        try {
-          const helper = document.createElement('textarea');
-          helper.value = message;
-          helper.setAttribute('readonly', '');
-          helper.style.position = 'fixed';
-          helper.style.top = '-1000px';
-          helper.style.opacity = '0';
-          document.body.appendChild(helper);
-          helper.select();
-          copied = document.execCommand('copy');
-          helper.remove();
-        } catch (error) {
-          copied = false;
-        }
-      }
+      const copied = await copyText(message);
       SoundEngine.chime(copied ? 'wish' : 'lampOff');
       setCopyLabel(copied ? '已复制，去送给想念的人' : '复制失败，请手动选择');
       if (copyResetTimer) window.clearTimeout(copyResetTimer);
       copyResetTimer = window.setTimeout(() => setCopyLabel('复制这句祝福'), 2600);
     });
+
+    postcardButton?.addEventListener('click', () => {
+      if (drawing) return;
+      postcardStudio?.open(
+        {
+          text: BLESSINGS[currentIndex],
+          author: '松间星愿',
+          date: todayStamp(),
+          color: ['gold', 'pine', 'berry', 'blue'][currentIndex % 4],
+          kind: 'blessing',
+        },
+        postcardButton
+      );
+    });
+  }
+
+  /* ==========================================================================
+     Postcard studio — draw a keepsake wish card on canvas, save or share it
+     ========================================================================== */
+  function initPostcard() {
+    const dialog = $('#postcard-dialog');
+    const canvas = $('#postcard-canvas');
+    const closeButton = $('#postcard-close');
+    const downloadButton = $('#postcard-download');
+    const shareButton = $('#postcard-share');
+    const feedback = $('#postcard-feedback');
+    const sourceText = $('#postcard-source-text');
+    const sourceBy = $('#postcard-source-by');
+    if (!dialog || !canvas || typeof dialog.showModal !== 'function') return;
+    const context = canvas.getContext('2d');
+    if (!context) return;
+
+    const WIDTH = canvas.width;
+    const HEIGHT = canvas.height;
+    const TREE_BOX = { x: 299, y: 196, width: 482, height: 556 };
+    const TREE_VIEWBOX = { width: 640, height: 740 };
+    const ORB_PALETTES = {
+      pine: ['#c5f0d8', '#3d9a75', '#124d3b'],
+      berry: ['#ffd1c4', '#dd5b4f', '#8c2931'],
+      gold: ['#fff5d2', '#e9bb69', '#9f6e2d'],
+      blue: ['#d9f0fb', '#76a9cc', '#2d5877'],
+    };
+
+    let active = null;
+    let triggerElement = null;
+    let treeImagePromise = null;
+    let latestBlob = null;
+    let sharing = false;
+    const fontsReady = document.fonts && document.fonts.ready
+      ? document.fonts.ready.catch(() => {})
+      : Promise.resolve();
+
+    const fontSerif = (weight, size) =>
+      `${weight} ${size}px "Noel Serif SC", "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif`;
+    const fontSans = (weight, size) =>
+      `${weight} ${size}px "Noel Sans SC", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif`;
+
+    function setFeedback(message) {
+      if (feedback) feedback.textContent = message;
+    }
+
+    /* --- canvas primitives --- */
+    function traceRoundedRect(ctx, x, y, width, height, radius) {
+      const r = Math.min(radius, width / 2, height / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + width, y, x + width, y + height, r);
+      ctx.arcTo(x + width, y + height, x, y + height, r);
+      ctx.arcTo(x, y + height, x, y, r);
+      ctx.arcTo(x, y, x + width, y, r);
+      ctx.closePath();
+    }
+
+    function traceSparkle(ctx, x, y, outer, inner) {
+      ctx.beginPath();
+      for (let point = 0; point < 8; point += 1) {
+        const radius = point % 2 === 0 ? outer : inner;
+        const angle = -Math.PI / 2 + (point * Math.PI) / 4;
+        const px = x + Math.cos(angle) * radius;
+        const py = y + Math.sin(angle) * radius;
+        if (point === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+    }
+
+    function drawTrackedText(ctx, text, centerX, y, tracking) {
+      const characters = Array.from(text);
+      const widths = characters.map((character) => ctx.measureText(character).width);
+      const total = widths.reduce((sum, width) => sum + width, 0) +
+        Math.max(0, characters.length - 1) * tracking;
+      let cursor = centerX - total / 2;
+      const previousAlign = ctx.textAlign;
+      ctx.textAlign = 'left';
+      characters.forEach((character, index) => {
+        ctx.fillText(character, cursor, y);
+        cursor += widths[index] + tracking;
+      });
+      ctx.textAlign = previousAlign;
+      return total;
+    }
+
+    function wrapWish(ctx, text, maxWidth) {
+      // Keep Latin words whole; CJK may wrap anywhere; closing punctuation stays on its line.
+      const tokens = [];
+      const pattern = /[A-Za-z0-9À-ÖØ-öø-ÿ'’_+-]+|\s+|[\s\S]/gu;
+      let match;
+      while ((match = pattern.exec(text)) !== null) tokens.push(match[0]);
+      const closing = /^[，。、；：？！,.;:?!）】》」』”’…—～]$/;
+      const lines = [];
+      let current = '';
+      const pushCurrent = () => {
+        if (current.trim()) lines.push(current.trim());
+        current = '';
+      };
+      tokens.forEach((token) => {
+        if (/^\s+$/.test(token)) {
+          if (current && !current.endsWith(' ')) current += ' ';
+          return;
+        }
+        if (ctx.measureText(current + token).width <= maxWidth) {
+          current += token;
+          return;
+        }
+        if (!current) {
+          // A single word wider than the line: break it by character.
+          let chunk = '';
+          Array.from(token).forEach((character) => {
+            if (chunk && ctx.measureText(chunk + character).width > maxWidth) {
+              lines.push(chunk);
+              chunk = character;
+            } else {
+              chunk += character;
+            }
+          });
+          current = chunk;
+          return;
+        }
+        if (closing.test(token)) {
+          current += token;
+          return;
+        }
+        pushCurrent();
+        current = token;
+      });
+      pushCurrent();
+      return lines;
+    }
+
+    function chooseWishLayout(ctx, text) {
+      const sizes = [82, 74, 66, 60, 54, 48, 44, 40];
+      const maxWidth = 824;
+      for (const size of sizes) {
+        ctx.font = fontSerif(500, size);
+        const lines = wrapWish(ctx, text, maxWidth);
+        // Avoid a lonely one- or two-character last line when a slightly smaller size reads better.
+        const balanced = lines.length === 1 ||
+          ctx.measureText(lines[lines.length - 1]).width >= maxWidth * 0.32;
+        if (lines.length <= 4 && balanced) {
+          return { size, lines, lineHeight: Math.round(size * 1.66) };
+        }
+      }
+      ctx.font = fontSerif(500, 40);
+      return { size: 40, lines: wrapWish(ctx, text, 860), lineHeight: 64 };
+    }
+
+    /* --- postcard illustration --- */
+    function drawBackdrop(ctx) {
+      const base = ctx.createLinearGradient(0, 0, 0, HEIGHT);
+      base.addColorStop(0, '#051712');
+      base.addColorStop(0.42, '#0b2b23');
+      base.addColorStop(0.72, '#0c3329');
+      base.addColorStop(1, '#04120f');
+      ctx.fillStyle = base;
+      ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+      let glow = ctx.createRadialGradient(540, 430, 40, 540, 430, 560);
+      glow.addColorStop(0, 'rgba(240, 194, 116, 0.25)');
+      glow.addColorStop(0.36, 'rgba(72, 143, 112, 0.16)');
+      glow.addColorStop(1, 'rgba(8, 30, 24, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+      glow = ctx.createRadialGradient(120, 1260, 20, 120, 1260, 520);
+      glow.addColorStop(0, 'rgba(94, 174, 149, 0.16)');
+      glow.addColorStop(1, 'rgba(8, 30, 24, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+      glow = ctx.createRadialGradient(960, 240, 10, 960, 240, 430);
+      glow.addColorStop(0, 'rgba(235, 178, 113, 0.12)');
+      glow.addColorStop(1, 'rgba(8, 30, 24, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+      for (let index = 0; index < 96; index += 1) {
+        const x = 54 + seeded(index, 11) * (WIDTH - 108);
+        const y = 54 + seeded(index, 29) * (HEIGHT - 108);
+        const radius = 0.7 + seeded(index, 41) * 1.9;
+        const alpha = 0.1 + seeded(index, 53) * 0.34;
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 238, 201, ${alpha.toFixed(3)})`;
+        ctx.fill();
+      }
+      for (let index = 0; index < 15; index += 1) {
+        const x = 76 + seeded(index, 71) * (WIDTH - 152);
+        const y = 76 + seeded(index, 89) * (HEIGHT - 152);
+        const radius = 4 + seeded(index, 97) * 8;
+        ctx.save();
+        ctx.globalAlpha = 0.22 + seeded(index, 103) * 0.42;
+        ctx.fillStyle = index % 3 === 0 ? '#fff2cc' : '#efd08f';
+        traceSparkle(ctx, x, y, radius, radius * 0.22);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      traceRoundedRect(ctx, 38, 38, WIDTH - 76, HEIGHT - 76, 40);
+      ctx.strokeStyle = 'rgba(244, 213, 156, 0.36)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      traceRoundedRect(ctx, 53, 53, WIDTH - 106, HEIGHT - 106, 29);
+      ctx.strokeStyle = 'rgba(244, 213, 156, 0.13)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([3, 8]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    function drawBrand(ctx) {
+      ctx.save();
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = '#fff6e0';
+      ctx.font = fontSerif(600, 46);
+      const width = drawTrackedText(ctx, 'NOËL', 540, 134, 11);
+      ctx.fillStyle = '#e9c683';
+      traceSparkle(ctx, 540 - width / 2 - 34, 118, 12, 3.1);
+      ctx.fill();
+      traceSparkle(ctx, 540 + width / 2 + 34, 118, 12, 3.1);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(232, 189, 121, 0.9)';
+      ctx.font = fontSans(500, 19);
+      drawTrackedText(ctx, '松间星愿 · WISH POSTCARD', 540, 176, 5.2);
+      ctx.restore();
+    }
+
+    function drawOrnamentRule(ctx, y, spread) {
+      const left = ctx.createLinearGradient(540 - spread, 0, 540 - 22, 0);
+      left.addColorStop(0, 'rgba(232, 189, 121, 0)');
+      left.addColorStop(1, 'rgba(232, 189, 121, 0.58)');
+      ctx.fillStyle = left;
+      ctx.fillRect(540 - spread, y - 0.8, spread - 26, 1.6);
+      const right = ctx.createLinearGradient(540 + 22, 0, 540 + spread, 0);
+      right.addColorStop(0, 'rgba(232, 189, 121, 0.58)');
+      right.addColorStop(1, 'rgba(232, 189, 121, 0)');
+      ctx.fillStyle = right;
+      ctx.fillRect(540 + 26, y - 0.8, spread - 26, 1.6);
+      ctx.fillStyle = '#e9c683';
+      traceSparkle(ctx, 540, y, 10, 2.7);
+      ctx.fill();
+    }
+
+    function drawFallbackTree(ctx, box) {
+      const centerX = box.x + box.width / 2;
+      const tiers = [
+        { apex: box.y + 58, base: box.y + 275, half: box.width * 0.265 },
+        { apex: box.y + 176, base: box.y + 392, half: box.width * 0.345 },
+        { apex: box.y + 288, base: box.y + 478, half: box.width * 0.405 },
+        { apex: box.y + 380, base: box.y + 544, half: box.width * 0.44 },
+      ];
+      ctx.save();
+      ctx.fillStyle = '#523922';
+      ctx.fillRect(centerX - 21, box.y + 500, 42, 46);
+      tiers.forEach((tier, index) => {
+        const gradient = ctx.createLinearGradient(centerX - tier.half, tier.apex, centerX + tier.half, tier.base);
+        gradient.addColorStop(0, index % 2 === 0 ? '#2d7658' : '#368263');
+        gradient.addColorStop(1, '#0c3026');
+        ctx.beginPath();
+        ctx.moveTo(centerX, tier.apex);
+        ctx.lineTo(centerX + tier.half, tier.base);
+        ctx.quadraticCurveTo(centerX, tier.base + 16, centerX - tier.half, tier.base);
+        ctx.closePath();
+        ctx.fillStyle = gradient;
+        ctx.fill();
+      });
+      ctx.fillStyle = '#ffe3a0';
+      ctx.shadowColor = 'rgba(255, 218, 144, 0.8)';
+      ctx.shadowBlur = 34;
+      traceSparkle(ctx, centerX, box.y + 42, 46, 10);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawTree(ctx, box, image) {
+      ctx.save();
+      if (image) {
+        ctx.drawImage(image, box.x, box.y, box.width, box.height);
+      } else {
+        drawFallbackTree(ctx, box);
+      }
+      ctx.restore();
+    }
+
+    function drawWish(ctx, data) {
+      const layout = chooseWishLayout(ctx, data.text);
+      const blockHeight = layout.lines.length * layout.lineHeight;
+      const centerY = 984;
+      const top = centerY - blockHeight / 2;
+      ctx.save();
+      ctx.font = fontSerif(500, layout.size);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = '#fff8e9';
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.36)';
+      ctx.shadowBlur = 22;
+      ctx.shadowOffsetY = 8;
+      layout.lines.forEach((line, index) => {
+        const baseline = top + index * layout.lineHeight + layout.lineHeight / 2 + layout.size * 0.35;
+        ctx.fillText(line, WIDTH / 2, baseline);
+      });
+      ctx.restore();
+    }
+
+    function drawSignature(ctx, data) {
+      const palette = ORB_PALETTES[data.color] || ORB_PALETTES.gold;
+      const y = 1228;
+      const signature = `—— ${data.author}`;
+      const dateLabel = data.date ? `  ·  ${data.date}` : '';
+      let authorSize = 31;
+      let authorWidth = 0;
+      let dateWidth = 0;
+      const measure = () => {
+        ctx.font = fontSerif(500, authorSize);
+        authorWidth = ctx.measureText(signature).width;
+        ctx.font = fontSans(400, Math.max(20, authorSize - 7));
+        dateWidth = dateLabel ? ctx.measureText(dateLabel).width : 0;
+      };
+      measure();
+      let total = 26 + 15 + authorWidth + dateWidth;
+      while (total > 836 && authorSize > 22) {
+        authorSize -= 2;
+        measure();
+        total = 26 + 15 + authorWidth + dateWidth;
+      }
+      let x = (WIDTH - total) / 2;
+      const orbRadius = 13;
+      const orbX = x + orbRadius;
+      const orbGradient = ctx.createRadialGradient(
+        orbX - orbRadius * 0.34,
+        y - orbRadius * 0.35,
+        orbRadius * 0.08,
+        orbX,
+        y,
+        orbRadius * 1.2
+      );
+      orbGradient.addColorStop(0, palette[0]);
+      orbGradient.addColorStop(0.44, palette[1]);
+      orbGradient.addColorStop(1, palette[2]);
+      ctx.beginPath();
+      ctx.arc(orbX, y, orbRadius, 0, Math.PI * 2);
+      ctx.fillStyle = orbGradient;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(orbX - orbRadius * 0.32, y - orbRadius * 0.38, orbRadius * 0.32, orbRadius * 0.19, -0.55, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+      ctx.fill();
+      x += orbRadius * 2 + 15;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.font = fontSerif(500, authorSize);
+      ctx.fillStyle = 'rgba(250, 234, 201, 0.95)';
+      ctx.fillText(signature, x, y + 1);
+      x += authorWidth;
+      if (dateLabel) {
+        ctx.font = fontSans(400, Math.max(20, authorSize - 7));
+        ctx.fillStyle = 'rgba(240, 219, 176, 0.62)';
+        ctx.fillText(dateLabel, x, y + 2);
+      }
+    }
+
+    function drawFooter(ctx) {
+      ctx.save();
+      const rule = ctx.createLinearGradient(150, 0, WIDTH - 150, 0);
+      rule.addColorStop(0, 'rgba(238, 206, 148, 0)');
+      rule.addColorStop(0.5, 'rgba(238, 206, 148, 0.34)');
+      rule.addColorStop(1, 'rgba(238, 206, 148, 0)');
+      ctx.fillStyle = rule;
+      ctx.fillRect(150, 1290, WIDTH - 300, 1.4);
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = 'rgba(246, 225, 187, 0.68)';
+      ctx.font = fontSans(500, 20);
+      drawTrackedText(ctx, '松间星愿 NOËL  ·  MERRY CHRISTMAS', WIDTH / 2, 1334, 3);
+      ctx.fillStyle = 'rgba(246, 225, 187, 0.42)';
+      ctx.font = fontSans(400, 17);
+      drawTrackedText(ctx, 'matter000.github.io/christmas', WIDTH / 2, 1364, 1.4);
+      ctx.restore();
+    }
+
+    function drawPostcard(ctx, data, image) {
+      ctx.save();
+      ctx.clearRect(0, 0, WIDTH, HEIGHT);
+      drawBackdrop(ctx);
+      drawBrand(ctx);
+      drawTree(ctx, TREE_BOX, image);
+      drawOrnamentRule(ctx, 800, 310);
+      drawWish(ctx, data);
+      drawSignature(ctx, data);
+      drawFooter(ctx);
+      ctx.restore();
+    }
+
+    /* --- tree snapshot & data --- */
+    function loadTreeImage() {
+      if (treeImagePromise) return treeImagePromise;
+      treeImagePromise = new Promise((resolve) => {
+        const source = document.getElementById('tree-svg');
+        if (!source) {
+          resolve(null);
+          return;
+        }
+        let url = null;
+        try {
+          const clone = source.cloneNode(true);
+          clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+          clone.setAttribute('width', String(TREE_VIEWBOX.width));
+          clone.setAttribute('height', String(TREE_VIEWBOX.height));
+          clone.removeAttribute('class');
+          clone.removeAttribute('role');
+          clone.removeAttribute('aria-label');
+          const markup = new XMLSerializer().serializeToString(clone);
+          url = URL.createObjectURL(new Blob([markup], { type: 'image/svg+xml;charset=utf-8' }));
+          const image = new Image();
+          image.decoding = 'async';
+          image.onload = () => {
+            if (url) URL.revokeObjectURL(url);
+            resolve(image);
+          };
+          image.onerror = () => {
+            if (url) URL.revokeObjectURL(url);
+            resolve(null);
+          };
+          image.src = url;
+        } catch (error) {
+          if (url) URL.revokeObjectURL(url);
+          resolve(null);
+        }
+      });
+      return treeImagePromise;
+    }
+
+    function normalizeData(data) {
+      const text = String(data && data.text ? data.text : '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 80) || '愿你今冬，心里一直有光。';
+      const author = String(data && data.author ? data.author : '匿名旅人')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 12) || '匿名旅人';
+      const date = String(data && data.date ? data.date : '').trim().slice(0, 12) || todayStamp();
+      const color = data && ORB_PALETTES[data.color] ? data.color : 'gold';
+      return { text, author, date, color, kind: data && data.kind === 'blessing' ? 'blessing' : 'wish' };
+    }
+
+    async function renderPostcard(data) {
+      await fontsReady;
+      const image = await loadTreeImage();
+      if (!active || active !== data) return;
+      drawPostcard(context, data, image);
+      latestBlob = null;
+    }
+
+    /* --- dialog --- */
+    async function open(data, trigger) {
+      const postcard = normalizeData(data);
+      active = postcard;
+      triggerElement = trigger instanceof HTMLElement ? trigger : document.activeElement;
+      latestBlob = null;
+      setFeedback('');
+      if (sourceText) sourceText.textContent = `“${postcard.text}”`;
+      if (sourceBy) sourceBy.textContent = `—— ${postcard.author} · ${postcard.date}`;
+      canvas.setAttribute('aria-label', `心愿明信片预览：${postcard.text}。署名：${postcard.author}。`);
+      if (downloadButton) downloadButton.disabled = true;
+      if (shareButton) shareButton.disabled = true;
+      if (!dialog.open) {
+        dialog.showModal();
+        document.documentElement.classList.add('postcard-open');
+      }
+      await renderPostcard(postcard);
+      if (!dialog.open || active !== postcard) return;
+      if (downloadButton) downloadButton.disabled = false;
+      if (shareButton) shareButton.disabled = false;
+      closeButton?.focus({ preventScroll: true });
+    }
+
+    function closeDialog() {
+      if (dialog.open) dialog.close();
+    }
+
+    closeButton?.addEventListener('click', closeDialog);
+    dialog.addEventListener('cancel', (event) => {
+      event.preventDefault();
+      closeDialog();
+    });
+    dialog.addEventListener('close', () => {
+      document.documentElement.classList.remove('postcard-open');
+      active = null;
+      latestBlob = null;
+      sharing = false;
+      setFeedback('');
+      const previous = triggerElement;
+      triggerElement = null;
+      if (previous && previous.isConnected) previous.focus({ preventScroll: true });
+    });
+    dialog.addEventListener('click', (event) => {
+      if (event.target !== dialog) return;
+      const rect = dialog.getBoundingClientRect();
+      const inside = event.clientX >= rect.left && event.clientX <= rect.right &&
+        event.clientY >= rect.top && event.clientY <= rect.bottom;
+      if (!inside) closeDialog();
+    });
+    // Keep Tab / Shift+Tab cycling through the dialog's own controls.
+    dialog.addEventListener('keydown', (event) => {
+      if (event.key !== 'Tab') return;
+      const focusables = $$('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])', dialog)
+        .filter((element) => !element.disabled && !element.hidden && element.getClientRects().length > 0);
+      if (!focusables.length) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      const current = document.activeElement;
+      if (event.shiftKey) {
+        if (current === first || !dialog.contains(current)) {
+          event.preventDefault();
+          last.focus();
+        }
+      } else if (current === last || !dialog.contains(current)) {
+        event.preventDefault();
+        first.focus();
+      }
+    });
+
+    const canvasBlob = () => new Promise((resolve) => {
+      try {
+        canvas.toBlob((blob) => resolve(blob), 'image/png');
+      } catch (error) {
+        resolve(null);
+      }
+    });
+
+    downloadButton?.addEventListener('click', async () => {
+      if (!active || downloadButton.disabled) return;
+      const postcard = active;
+      downloadButton.disabled = true;
+      setFeedback('');
+      try {
+        const blob = latestBlob || await canvasBlob();
+        if (!blob) throw new Error('Postcard PNG unavailable');
+        latestBlob = blob;
+        const safeName = postcard.author
+          .replace(/[\\/:*?"<>|\s]+/g, '-')
+          .replace(/^-+|-+$/g, '')
+          .slice(0, 16) || '旅人';
+        const filename = `松间星愿-心愿明信片-${safeName}.png`;
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = filename;
+        anchor.rel = 'noopener';
+        anchor.style.display = 'none';
+        dialog.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 5000);
+        if (active === postcard) setFeedback('明信片已生成 PNG，正在保存到你的设备。');
+        SoundEngine.chime('wish');
+      } catch (error) {
+        if (active === postcard) setFeedback('保存没有成功，可以长按或右键预览图试试。');
+      } finally {
+        if (dialog.open) downloadButton.disabled = false;
+      }
+    });
+
+    shareButton?.addEventListener('click', async () => {
+      if (!active || sharing) return;
+      const postcard = active;
+      const message = `「${postcard.text}」\n—— ${postcard.author} · ${postcard.date}，来自「松间星愿 NOËL」\n${SITE_URL}`;
+      sharing = true;
+      shareButton.disabled = true;
+      setFeedback('');
+      try {
+        const blob = latestBlob || await canvasBlob();
+        if (blob) latestBlob = blob;
+        let fileForShare = null;
+        try {
+          if (blob && typeof File === 'function' && typeof navigator.share === 'function' && typeof navigator.canShare === 'function') {
+            const candidate = new File([blob], '松间星愿-心愿明信片.png', { type: 'image/png' });
+            if (navigator.canShare({ files: [candidate] })) fileForShare = candidate;
+          }
+        } catch (error) {
+          fileForShare = null;
+        }
+        if (fileForShare) {
+          try {
+            await navigator.share({ title: '松间星愿 · 心愿明信片', text: message, files: [fileForShare] });
+            if (active === postcard) setFeedback('明信片已经分享出去啦。');
+            SoundEngine.chime('wish');
+            return;
+          } catch (error) {
+            if (error && error.name === 'AbortError') return;
+            // Other share errors fall through to copying the blessing text.
+          }
+        }
+        const copied = await copyText(message);
+        if (active === postcard) {
+          setFeedback(copied ? '已复制祝福文案和网址，去粘贴给想念的人吧。' : '复制没有成功，可以保存图片后手动分享。');
+        }
+        if (copied) SoundEngine.chime('wish');
+      } finally {
+        sharing = false;
+        if (dialog.open) shareButton.disabled = false;
+      }
+    });
+
+    postcardStudio = { open };
   }
 
   /* ==========================================================================
@@ -1616,18 +2415,51 @@
     if (year) year.textContent = String(new Date().getFullYear());
   }
 
+  function initSiteShare() {
+    const button = $('#share-site');
+    const label = $('#share-site-label');
+    if (!button) return;
+    let resetTimer = null;
+    const setLabel = (text) => {
+      if (label) label.textContent = text;
+    };
+    button.addEventListener('click', async () => {
+      const title = '松间星愿 NOËL｜把心愿挂上圣诞树';
+      const message = `松间星愿 NOËL · 把心愿挂上圣诞树\n${SITE_URL}`;
+      if (typeof navigator.share === 'function' && window.matchMedia('(pointer: coarse)').matches) {
+        try {
+          await navigator.share({ title, text: '把心愿挂上圣诞树，今夜星光分你一半。', url: SITE_URL });
+          setLabel('已分享，谢谢你传递星光');
+          SoundEngine.chime('wish');
+          if (resetTimer) window.clearTimeout(resetTimer);
+          resetTimer = window.setTimeout(() => setLabel('把冬夜分享给朋友'), 2800);
+          return;
+        } catch (error) {
+          if (error && error.name === 'AbortError') return;
+        }
+      }
+      const copied = await copyText(message);
+      setLabel(copied ? '冬夜链接已复制' : '复制失败，请手动复制网址');
+      if (copied) SoundEngine.chime('wish');
+      if (resetTimer) window.clearTimeout(resetTimer);
+      resetTimer = window.setTimeout(() => setLabel('把冬夜分享给朋友'), 2800);
+    });
+  }
+
   /* ---------- Boot ---------- */
   function init() {
     initReveal();
     initHeader();
     initCountdown();
     initScene();
+    initPostcard();
     initWishes();
     initGifts();
     initBlessing();
     initSnow();
     initSoundToggle();
     initFooter();
+    initSiteShare();
   }
 
   if (document.readyState === 'loading') {

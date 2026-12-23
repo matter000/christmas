@@ -5,7 +5,7 @@
 
 @font-face {
   font-family: "Noel Serif SC";
-  src: url("assets/fonts/noel-serif-sc.woff") format("woff");
+  src: url("assets/fonts/noel-serif-sc.woff2") format("woff2");
   font-style: normal;
   font-weight: 200 900;
   font-display: swap;
@@ -13,7 +13,7 @@
 
 @font-face {
   font-family: "Noel Sans SC";
-  src: url("assets/fonts/noel-sans-sc.woff") format("woff");
+  src: url("assets/fonts/noel-sans-sc.woff2") format("woff2");
   font-style: normal;
   font-weight: 100 900;
   font-display: swap;
@@ -104,6 +104,11 @@ html.menu-open {
   overscroll-behavior: none;
 }
 
+html.postcard-open {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 ::selection {
   background: var(--gold);
   color: var(--night);
@@ -159,6 +164,19 @@ svg {
 
 .skip-link:focus {
   transform: translateY(0);
+}
+
+.sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  clip-path: inset(50%) !important;
+  border: 0 !important;
+  white-space: nowrap !important;
 }
 
 .shell {
@@ -1777,12 +1795,50 @@ svg {
   color: #b58746;
 }
 
-.form-success a {
+.form-success__links {
+  display: inline-flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px 14px;
   margin-left: auto;
+}
+
+.form-success a,
+.form-success__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
   color: #845920;
+  font-family: var(--font-sans);
+  font-size: 12px;
   font-weight: 500;
+  line-height: 1.5;
   text-decoration: underline;
   text-underline-offset: 3px;
+  cursor: pointer;
+  transition: color 0.25s ease;
+}
+
+.form-success a:hover,
+.form-success__btn:hover {
+  color: #5f3b12;
+}
+
+.form-success__btn::before {
+  content: "";
+  width: 11px;
+  height: 11px;
+  margin-right: 2px;
+  border: 1.4px solid currentColor;
+  border-radius: 2.5px;
+  background: linear-gradient(135deg, transparent 48%, currentColor 49% 58%, transparent 59%);
+  opacity: 0.78;
 }
 
 /* --- Wish wall --- */
@@ -1824,9 +1880,141 @@ svg {
   vertical-align: -2px;
 }
 
+.wish-wall__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  margin: -7px 0 20px;
+}
+
+.wish-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid rgba(35, 62, 50, 0.14);
+  border-radius: 999px;
+  background: rgba(255, 252, 245, 0.62);
+}
+
+.wish-sort__btn {
+  min-width: 58px;
+  min-height: 34px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #5d6b60;
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.wish-sort__btn:hover {
+  color: var(--ink);
+}
+
+.wish-sort__btn.is-active {
+  background: #1e5a45;
+  color: #fffaf0;
+  box-shadow: 0 4px 10px rgba(20, 58, 43, 0.24);
+}
+
+.wish-sort__btn.is-active:hover {
+  color: #fffaf0;
+}
+
+.wish-mine-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px 0 13px;
+  border: 1px solid rgba(35, 62, 50, 0.15);
+  border-radius: 999px;
+  background: rgba(255, 252, 245, 0.55);
+  color: #516456;
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    border-color 0.25s ease,
+    background-color 0.25s ease,
+    color 0.25s ease,
+    opacity 0.25s ease;
+}
+
+.wish-mine-toggle svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+}
+
+.wish-mine-toggle:hover:not(:disabled) {
+  border-color: rgba(30, 90, 69, 0.34);
+  background: rgba(255, 252, 245, 0.88);
+  color: #173d2e;
+}
+
+.wish-mine-toggle[aria-pressed="true"] {
+  border-color: rgba(30, 90, 69, 0.4);
+  background: #e3efe3;
+  color: #164b3a;
+}
+
+.wish-mine-toggle:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+
+.wish-mine-toggle__count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: rgba(31, 90, 71, 0.11);
+  color: #1c5541;
+  font-family: var(--font-serif);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0;
+}
+
 .wish-wall__list {
   columns: 2;
   column-gap: 18px;
+}
+
+.wish-empty {
+  margin: 4px 0 0;
+  padding: 28px 20px;
+  column-span: all;
+  border: 1px dashed rgba(35, 62, 50, 0.22);
+  border-radius: 14px;
+  background: rgba(255, 252, 245, 0.42);
+  color: #516456;
+  font-family: var(--font-serif);
+  font-size: 15px;
+  line-height: 1.9;
+  letter-spacing: 0.02em;
+  text-align: center;
 }
 
 .wish-tag {
@@ -1949,9 +2137,10 @@ svg {
 
 .wish-tag__footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 7px 8px;
 }
 
 .wish-tag__author {
@@ -1973,6 +2162,83 @@ svg {
   height: 1px;
   background: currentColor;
   opacity: 0.55;
+}
+
+.wish-tag__actions {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.postcard-btn {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid rgba(35, 62, 50, 0.13);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.3);
+  color: #5d6b61;
+  cursor: pointer;
+  transition:
+    color 0.25s ease,
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    transform 0.25s ease;
+}
+
+.postcard-btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+.postcard-btn:hover {
+  border-color: rgba(132, 89, 32, 0.36);
+  background: rgba(255, 255, 255, 0.56);
+  color: #82561f;
+  transform: translateY(-1px);
+}
+
+.remove-btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 4px 11px;
+  border: 1px solid rgba(35, 62, 50, 0.13);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.3);
+  color: #5d6b61;
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color 0.25s ease,
+    background-color 0.25s ease,
+    border-color 0.25s ease;
+}
+
+.remove-btn:hover {
+  border-color: rgba(177, 66, 58, 0.3);
+  background: rgba(255, 255, 255, 0.55);
+  color: #9c3a33;
+}
+
+.remove-btn.is-confirming {
+  border-color: rgba(171, 63, 54, 0.34);
+  background: rgba(210, 92, 78, 0.12);
+  color: #96332c;
+  font-weight: 500;
 }
 
 .heart-btn {
@@ -2042,6 +2308,18 @@ svg {
 .wish-wall__foot span {
   color: #b44b43;
   font-size: 13px;
+}
+
+.wish-wall__limit {
+  margin: 10px 0 0;
+  padding: 9px 12px;
+  border: 1px dashed rgba(140, 102, 46, 0.3);
+  border-radius: 8px;
+  background: rgba(255, 250, 236, 0.52);
+  color: #725a35;
+  font-size: 11px;
+  line-height: 1.7;
+  letter-spacing: 0.03em;
 }
 
 /* ==========================================================================
@@ -2907,6 +3185,13 @@ svg {
   letter-spacing: 0.02em;
 }
 
+.site-footer__links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+}
+
 .site-footer__bottom {
   display: flex;
   flex-wrap: wrap;
@@ -2931,6 +3216,256 @@ svg {
 
 .site-footer__merry span {
   margin-left: 8px;
+}
+
+/* ==========================================================================
+   Postcard studio (native dialog)
+   ========================================================================== */
+.postcard-dialog {
+  width: min(900px, calc(100vw - 40px));
+  max-width: none;
+  max-height: calc(100vh - 36px);
+  max-height: calc(100dvh - 36px);
+  margin: auto;
+  padding: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: 26px;
+  background: #f8f1e4;
+  color: var(--ink);
+  box-shadow:
+    0 40px 120px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(255, 240, 210, 0.28);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(132, 103, 61, 0.4) transparent;
+}
+
+.postcard-dialog::backdrop {
+  background: rgba(2, 12, 9, 0.78);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.postcard-dialog[open] {
+  animation: postcardIn 0.42s var(--ease-out) both;
+}
+
+.postcard-dialog :focus-visible {
+  outline-color: #875a25;
+}
+
+.postcard-dialog__panel {
+  position: relative;
+  padding: clamp(22px, 3vw, 32px);
+  background:
+    radial-gradient(ellipse 480px 300px at 94% 0%, rgba(228, 188, 124, 0.28), transparent 68%),
+    radial-gradient(ellipse 440px 340px at 0% 100%, rgba(137, 178, 154, 0.24), transparent 68%),
+    linear-gradient(160deg, #fcf7ed 0%, #f2e9d8 100%);
+}
+
+.postcard-dialog__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: clamp(16px, 2.4vw, 22px);
+}
+
+.postcard-dialog .paper-kicker {
+  margin-bottom: 8px;
+  color: #8f6028;
+  font-size: 9.5px;
+  letter-spacing: 0.2em;
+}
+
+.postcard-dialog__head h2 {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: clamp(1.5rem, 2.6vw, 2rem);
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+
+.postcard-dialog__close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid rgba(35, 62, 50, 0.16);
+  border-radius: 50%;
+  background: rgba(255, 253, 246, 0.72);
+  color: #324a3d;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 0.35s var(--ease-out),
+    background-color 0.25s ease,
+    border-color 0.25s ease;
+}
+
+.postcard-dialog__close:hover {
+  border-color: rgba(35, 62, 50, 0.32);
+  background: #fffdf7;
+  transform: rotate(90deg);
+}
+
+.postcard-dialog__close svg {
+  width: 16px;
+  height: 16px;
+}
+
+.postcard-dialog__body {
+  display: grid;
+  grid-template-columns: minmax(250px, 350px) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(20px, 3.4vw, 36px);
+}
+
+.postcard-preview {
+  width: calc(100% - 10px);
+  margin-inline: auto;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #071c17;
+  box-shadow:
+    0 24px 52px rgba(27, 37, 24, 0.33),
+    0 0 0 1px rgba(32, 46, 31, 0.12);
+  transform: rotate(-1.1deg);
+  transition: transform 0.6s var(--ease-out);
+}
+
+.postcard-preview:hover {
+  transform: rotate(0deg) translateY(-3px);
+}
+
+.postcard-preview canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 4;
+}
+
+.postcard-dialog__side {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  min-width: 0;
+}
+
+.postcard-dialog__intro {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.postcard-dialog__lead {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: clamp(1.24rem, 2vw, 1.58rem);
+  font-weight: 600;
+  line-height: 1.55;
+  letter-spacing: 0.005em;
+}
+
+.postcard-dialog__desc {
+  margin: 0;
+  color: #4f6157;
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.95;
+  letter-spacing: 0.02em;
+}
+
+.postcard-dialog__source {
+  margin: 0;
+  padding: 13px 15px 12px;
+  border-left: 2px solid #c09255;
+  border-radius: 0 10px 10px 0;
+  background: rgba(255, 252, 245, 0.7);
+}
+
+.postcard-dialog__quote {
+  margin: 0 0 6px;
+  color: #243d32;
+  font-family: var(--font-serif);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.85;
+  letter-spacing: 0.015em;
+  overflow-wrap: anywhere;
+}
+
+.postcard-dialog__by {
+  margin: 0;
+  color: #776044;
+  font-size: 10.5px;
+  line-height: 1.6;
+  letter-spacing: 0.08em;
+  overflow-wrap: anywhere;
+}
+
+.postcard-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.postcard-dialog__actions .button {
+  min-height: 50px;
+  padding: 0 20px;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+}
+
+.postcard-dialog__actions .button svg {
+  width: 17px;
+  height: 17px;
+}
+
+.postcard-dialog__share {
+  border-color: rgba(24, 73, 57, 0.28);
+  background: rgba(255, 253, 246, 0.62);
+  color: #184c3b;
+}
+
+.postcard-dialog__share:hover {
+  border-color: rgba(24, 73, 57, 0.56);
+  background: #fffdf7;
+}
+
+.postcard-dialog__share:hover svg {
+  transform: rotate(-10deg) scale(1.06);
+}
+
+.postcard-dialog__actions .button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+  transform: none;
+}
+
+.postcard-dialog__hint {
+  margin: -2px 0 0;
+  color: #77756a;
+  font-size: 10px;
+  line-height: 1.7;
+  letter-spacing: 0.035em;
+}
+
+.postcard-dialog__feedback {
+  min-height: 1.6em;
+  margin: -3px 0 0;
+  color: #1e5a45;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.6;
+  letter-spacing: 0.03em;
 }
 
 /* ==========================================================================
@@ -3133,6 +3668,17 @@ svg {
 @keyframes slowSpin {
   to {
     transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+@keyframes postcardIn {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.965);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 
@@ -3989,6 +4535,35 @@ svg {
     padding: 8px 13px;
   }
 
+  .postcard-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .remove-btn {
+    min-height: 44px;
+    padding: 6px 12px;
+  }
+
+  .wish-sort__btn {
+    min-height: 44px;
+    padding: 0 17px;
+  }
+
+  .wish-mine-toggle {
+    min-height: 44px;
+    padding: 0 12px 0 13px;
+  }
+
+  .form-success a,
+  .form-success__btn {
+    min-height: 44px;
+  }
+
+  .postcard-dialog__head h2 {
+    font-size: 1.5rem;
+  }
+
   .text-btn {
     align-items: center;
     min-height: 44px;
@@ -4012,6 +4587,131 @@ svg {
 
   .menu-toggle {
     width: 44px;
+  }
+}
+
+/* ---------- Postcard modal on phones ---------- */
+@media (max-width: 680px) {
+  .postcard-dialog {
+    width: calc(100vw - 20px);
+    max-height: calc(100vh - 20px);
+    max-height: calc(100dvh - 20px);
+    border-radius: 22px;
+  }
+
+  .postcard-dialog__panel {
+    padding: 17px 16px 15px;
+  }
+
+  .postcard-dialog__head {
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 11px;
+  }
+
+  .postcard-dialog .paper-kicker {
+    margin-bottom: 4px;
+    font-size: 8px;
+    letter-spacing: 0.15em;
+  }
+
+  .postcard-dialog__head h2 {
+    font-size: 1.34rem;
+    line-height: 1.4;
+  }
+
+  .postcard-dialog__close {
+    width: 44px;
+    height: 44px;
+  }
+
+  .postcard-dialog__body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .postcard-preview {
+    width: min(218px, 60vw);
+    margin-inline: auto;
+    border-radius: 8px;
+    transform: none;
+  }
+
+  .postcard-preview:hover {
+    transform: none;
+  }
+
+  .postcard-dialog__intro {
+    display: none;
+  }
+
+  .postcard-dialog__side {
+    gap: 11px;
+  }
+
+  .postcard-dialog__source {
+    padding: 9px 12px 8px;
+  }
+
+  .postcard-dialog__quote {
+    margin-bottom: 4px;
+    font-size: 13px;
+    line-height: 1.75;
+  }
+
+  .postcard-dialog__by {
+    font-size: 9.5px;
+  }
+
+  .postcard-dialog__actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  .postcard-dialog__actions .button {
+    width: 100%;
+    min-height: 48px;
+    padding: 0 10px;
+    gap: 6px;
+    font-size: 12.5px;
+    letter-spacing: 0.04em;
+  }
+
+  .postcard-dialog__actions .button svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .postcard-dialog__hint {
+    display: none;
+  }
+
+  .postcard-dialog__feedback {
+    min-height: 1.6em;
+    margin-top: -2px;
+    font-size: 11px;
+    text-align: center;
+  }
+}
+
+@media (max-width: 360px) {
+  .postcard-dialog__panel {
+    padding: 15px 13px 13px;
+  }
+
+  .postcard-dialog__head h2 {
+    font-size: clamp(1.08rem, 5.2vw, 1.24rem);
+  }
+
+  .postcard-preview {
+    width: min(196px, 58vw);
+  }
+
+  .postcard-dialog__actions .button {
+    padding: 0 7px;
+    font-size: 12px;
+    gap: 4px;
   }
 }
 
@@ -4074,6 +4774,9 @@ svg {
 
   .gift-card:hover,
   .wish-tag:hover,
+  .postcard-preview:hover,
+  .postcard-dialog__close:hover,
+  .postcard-btn:hover,
   .button:hover {
     transform: none;
   }

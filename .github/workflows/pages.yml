@@ -34,8 +34,8 @@ jobs:
           node --check server.mjs
           test -f index.html
           test -f styles.css
-          test -f assets/fonts/noel-serif-sc.woff
-          test -f assets/fonts/noel-sans-sc.woff
+          test -f assets/fonts/noel-serif-sc.woff2
+          test -f assets/fonts/noel-sans-sc.woff2
           ! grep -q 'src="/' index.html
           ! grep -q 'href="/' index.html
           ! grep -q 'url("/' styles.css
