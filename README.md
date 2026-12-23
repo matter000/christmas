@@ -87,7 +87,7 @@
 - **减少动态效果**：尊重 `prefers-reduced-motion`，关闭滚动显现、视差与循环动画，保留静态雪景和完整功能。
 - **无障碍**：语义化标题与区域、可见键盘焦点、跳转主内容链接、带可读名称的图标按钮、`aria-pressed` / `aria-expanded` 状态、移动菜单的焦点进入/归还、底部导航同步 `aria-current`，以及输入时的临时避让。树顶星是一枚覆盖在 SVG 上的真实按钮，树 SVG 保持 `role="img"`。排序、筛选与明信片对话框都用真实 `<button>`，切换排序或取下心愿时通过 `role="status"` 实时区域播报；明信片 Canvas 带有完整文字替代名称，`<dialog>` 用标题与说明关联、Tab 焦点被圈定在弹层内，`Esc` 或遮罩关闭后焦点回到刚才的画框/按钮。
 - **复制祝福与分享**：在 `localhost` 或 HTTPS 下使用 Clipboard API；直接以 `file://` 打开时会自动降级为 `execCommand('copy')`。明信片分享优先用支持文件的 Web Share API；取消系统分享时安静退出，其他分享失败则回退到复制文案。
-- **字体**：`Noto Serif SC` 与 `Noto Sans SC` 已扩充为覆盖 **GB2312 一级 3,755 个常用汉字 + 页面全部文案 + ASCII / 常用标点（共约 3,965 个字符）** 的 WOFF2 子集，约 1.05–1.38 MB/款。这样访客自己写下的大多数心愿、以及导出的明信片，都会稳定使用同一套设计字体，而不是部分字符回退成系统宋体/黑体。许可与署名见 [assets/fonts/OFL.txt](assets/fonts/OFL.txt)。
+- **两级按需字体**：`Noto Serif SC` 与 `Noto Sans SC` 各拆成一个 **基础包**（页面全部文案、ASCII 与常用标点，约 213 KB / 164 KB）和一个 **常用字补充包**（GB2312 一级 3,755 个常用汉字中基础包未覆盖的 3,369 个，约 1.18 MB / 0.90 MB）。浏览器通过 `@font-face` 的 `unicode-range` 只在访客输入了基础包之外的汉字时，才按需加载对应补充字体——默认访客仅下载约 377 KB 字体，而写心愿或导出明信片的人仍能得到完整的衬线 / 无衬线设计字形，不会出现一部分字回退成系统宋体或黑体的混排。两级使用同一套 Noto 轮廓，可无缝混用。许可与署名见 [assets/fonts/OFL.txt](assets/fonts/OFL.txt)。
 
 ## 文件结构
 
@@ -98,7 +98,7 @@ Christmas/
 ├─ app.js                     圣诞树绘制、许愿墙整理、Canvas 明信片、礼物、祝福签、音频、雪花
 ├─ server.mjs                 零依赖本地预览服务器（可选）
 ├─ package.json               npm start / npm run dev
-├─ assets/fonts/              本地 WOFF2 字体子集（含常用汉字）+ OFL 许可
+├─ assets/fonts/              本地两级 WOFF2 字体（基础包 + 常用字补充包）+ OFL 许可
 ├─ docs/                      桌面、手机端、心愿墙与明信片预览图
 ├─ tools/build-fonts.py        可复现地重建本地字体子集
 ├─ .github/workflows/pages.yml GitHub Pages 自动部署工作流
@@ -121,13 +121,13 @@ Christmas/
   python tools/build-fonts.py --serif-source D:\fonts\NotoSerifSC-VF.ttf --sans-source D:\fonts\NotoSansSC-VF.ttf
   ```
 
-  脚本会读取 `index.html`、`styles.css`、`app.js` 中用到的全部字符，加上 ASCII、GB2312 一级常用汉字与常用标点，把字符表写到 `.build/glyphs.txt`，再用 `fontTools.subset`（`--flavor=woff2 --layout-features='*' --no-hinting --desubroutinize`）重建两款约 1.05 / 1.38 MB 的 WOFF2 字体；`--flavor=woff2` 需要安装 `brotli`。如果新增界面文案，重新运行脚本即可把新字纳入子集；不重新运行也不会报错，只是新字会回退到本机字体。
+  脚本会读取 `index.html`、`styles.css`、`app.js` 中用到的全部字符、ASCII 与常用标点生成 **基础字符表**，再把 GB2312 一级常用汉字中未被基础包覆盖的部分生成 **补充字符表**（`.build/glyphs-base.txt` / `.build/glyphs-common.txt`），用 `fontTools.subset`（`--flavor=woff2 --layout-features='*' --no-hinting --desubroutinize`）重建四个 WOFF2 文件；同时自动重写 `styles.css` 顶部 `generated font-faces:start/end` 标记之间的 `@font-face` 与精确 `unicode-range`。`--flavor=woff2` 需要安装 `brotli`。如果新增界面文案，重新运行脚本即可把新字纳入基础包；不重新运行也不会报错，只是新字会回退到本机字体。
 
 ## 兼容性与验证
 
 - 面向现代浏览器（Windows 上的 Edge / Chrome、macOS 的 Safari、Firefox 近期版本）；使用 CSS 变量、Grid、`clip-path`、`overflow: clip`（带 `hidden` 回退）、可变 WOFF2 字体、原生 `<dialog>`、`<canvas>`、Web Share / Clipboard API（均带降级）与 Web Audio。没有 JavaScript 时首屏会提示开启，因为圣诞树与明信片由脚本实时绘制。
-- 2026-12-23 这一轮（心愿墙整理 + 明信片工作室 + 字体扩充 + 页脚分享）使用 Edge + Playwright 实测：桌面全流程 98 项、手机端全流程 98 项、17 个视口响应式 255 项、边界与无障碍 39 项，共 **490 项检查全部通过**。覆盖桌面保存 PNG、系统分享文件桩、取消分享、剪贴板/execCommand 降级、两步取下与自动取消、12 颗心愿球上限、键盘操作、对话框焦点圈定与归还、`prefers-reduced-motion`、`file://` 离线打开、XSS 纯文本转义、60 字上限、Emoji 与损坏 localStorage 的安全回退。
-- 手机端流程包含真实触摸事件横滑礼物轮播、拆礼物自动居中、底部导航避让、菜单遮罩与焦点、输入时避让，以及 390×844、360×800、320×720、430×932 下的心愿墙、明信片弹层、成功提示与页脚适配。响应式另覆盖 1440×900、1366×768、1280×800、1024×768、1024×600、900×720、768×1024、681×768、680×800、600×900、560×800、320×568、390×640。
+- 2026-12-23 最终版本使用 Edge + Playwright 实测：桌面全流程与边界 94 项、手机全流程与响应式 149 项，共 **243 项检查全部通过**。覆盖默认只请求基础字体、输入补充汉字后按需加载、Canvas 等待字体加载完成再启用保存、桌面/手机保存 1080×1440 PNG、系统分享文件桩、取消分享、Clipboard 与 `execCommand` 两种降级、两步取下与自动取消、12 颗心愿球上限、键盘操作、对话框焦点圈定与归还、`prefers-reduced-motion`、`file://` 离线打开、XSS 纯文本转义、60 字上限、Emoji、损坏/不完整 localStorage 的安全回退，以及彩灯、树顶星、雪夜铃音、礼物进度持久化与祝福复制回归。
+- 手机端流程包含真实触摸事件横滑礼物轮播、拆礼物自动居中、底部导航避让与输入时收起、心愿墙操作按钮 44px 触控尺寸与确认取下。最终套件覆盖视口：1440×900、1280×800、1024×768、768×1024、430×932、390×844、390×640、360×800、320×720、320×568，以及 `file://` 与减少动态效果等独立浏览器上下文。
 - 控制台无报错、无失败资源请求；愿望与署名输入一律转义为文本，明信片分享文案用 `textContent` 写入，不执行注入内容。明信片 PNG 实测为 1080×1440，桌面与手机浏览器均可下载。
 
 ## 字体许可

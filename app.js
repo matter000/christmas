@@ -1580,9 +1580,6 @@
     let treeImagePromise = null;
     let latestBlob = null;
     let sharing = false;
-    const fontsReady = document.fonts && document.fonts.ready
-      ? document.fonts.ready.catch(() => {})
-      : Promise.resolve();
 
     const fontSerif = (weight, size) =>
       `${weight} ${size}px "Noel Serif SC", "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif`;
@@ -1996,8 +1993,24 @@
       return { text, author, date, color, kind: data && data.kind === 'blessing' ? 'blessing' : 'wish' };
     }
 
+    async function ensurePostcardFonts(data) {
+      if (!document.fonts || typeof document.fonts.load !== 'function') return;
+      try {
+        // Base faces are already cached for the page; this also pulls the lazy
+        // common-Hanzi supplement as soon as a typed wish or name needs it.
+        await Promise.all([
+          document.fonts.load('500 60px "Noel Serif SC"', `${data.text} —— ${data.author}`),
+          document.fonts.load('400 22px "Noel Sans SC"', data.date || '01.01'),
+          document.fonts.load('400 19px "Noel Sans SC"', '松间星愿 NOËL · MERRY CHRISTMAS 0123456789'),
+        ]);
+        await document.fonts.ready;
+      } catch (error) {
+        // Font loading is an enhancement; system serif / sans still draw the card.
+      }
+    }
+
     async function renderPostcard(data) {
-      await fontsReady;
+      await ensurePostcardFonts(data);
       const image = await loadTreeImage();
       if (!active || active !== data) return;
       drawPostcard(context, data, image);
@@ -2110,7 +2123,12 @@
       } catch (error) {
         if (active === postcard) setFeedback('保存没有成功，可以长按或右键预览图试试。');
       } finally {
-        if (dialog.open) downloadButton.disabled = false;
+        if (dialog.open) {
+          downloadButton.disabled = false;
+          if (active === postcard && document.activeElement !== downloadButton) {
+            downloadButton.focus({ preventScroll: true });
+          }
+        }
       }
     });
 
@@ -2151,7 +2169,12 @@
         if (copied) SoundEngine.chime('wish');
       } finally {
         sharing = false;
-        if (dialog.open) shareButton.disabled = false;
+        if (dialog.open) {
+          shareButton.disabled = false;
+          if (active === postcard && document.activeElement !== shareButton) {
+            shareButton.focus({ preventScroll: true });
+          }
+        }
       }
     });
 

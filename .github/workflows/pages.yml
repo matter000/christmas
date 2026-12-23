@@ -36,6 +36,8 @@ jobs:
           test -f styles.css
           test -f assets/fonts/noel-serif-sc.woff2
           test -f assets/fonts/noel-sans-sc.woff2
+          test -f assets/fonts/noel-serif-sc-common.woff2
+          test -f assets/fonts/noel-sans-sc-common.woff2
           ! grep -q 'src="/' index.html
           ! grep -q 'href="/' index.html
           ! grep -q 'url("/' styles.css
